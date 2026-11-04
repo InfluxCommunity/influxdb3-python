@@ -114,9 +114,26 @@ jobs:
               --export-url-as TESTING_INFLUXDB_URL \
               --export-db-as TESTING_INFLUXDB_DATABASE \
               --export-token-as TESTING_INFLUXDB_TOKEN
+      - run:
+          name: Generate self-signed certificates
+          command: bash ./scripts/generate-self-signed-cert.sh
       - client-test:
           python-image: << parameters.python-image >>
           pytest-marker: << parameters.pytest-marker >>
+      - run:
+          name: Remove self-signed certificates
+          command: |
+            rm -f tests/data/certificates/influxdb.crt \
+              tests/data/certificates/influxdb.key \
+              tests/data/certificates/influxdb.pem \
+              tests/data/certificates/other-server.crt \
+              tests/data/certificates/other-server.key \
+              tests/data/certificates/other-server.pem \
+              tests/data/certificates/client.crt \
+              tests/data/certificates/client.key \
+              tests/data/certificates/client.pem \
+              tests/data/certificates/client-encrypted.key
+          when: always
       - store_test_results:
           path: test-reports
       - when:
