@@ -7,7 +7,8 @@ requires = [
     'certifi >= 14.05.14',
     'python_dateutil >= 2.5.3',
     'urllib3 >= 1.26.0',
-    'pyarrow >= 8.0.0'
+    'pyarrow >= 8.0.0',
+    'cryptography>=3.4.0',
 ]
 
 with open("./README.md", "r", encoding="utf-8") as fh:
@@ -56,7 +57,6 @@ setup(
             'pytest-cov',
             'pytest-httpserver',
             'h2>=4.0.0,<5.0.0',
-            'cryptography>=3.4.0',
         ]
     },
     install_requires=requires,
