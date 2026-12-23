@@ -366,6 +366,29 @@ class TestDataFrameSerializer(unittest.TestCase):
             self.assertEqual(1, len(points))
             self.assertEqual(f"h2o level=15i {precision[1]}", points[0])
 
+    def test_write_precision_is_exact(self):
+        index = pd.DatetimeIndex(['2025-01-01 00:00:00.000015+00:00',
+                                  '2025-01-01 00:00:00.000016+00:00',
+                                  '2025-01-01 00:00:00.000017+00:00'])
+        data_frame = pd.DataFrame([15, 16, 17], index=index, columns=['level'])
+        points = data_frame_to_list_of_points(data_frame=data_frame,
+                                              data_frame_measurement_name='h2o',
+                                              point_settings=PointSettings(),
+                                              precision=WritePrecision.US)
+        self.assertEqual(["h2o level=15i 1735689600000015",
+                          "h2o level=16i 1735689600000016",
+                          "h2o level=17i 1735689600000017"], points)
+
+        index = pd.DatetimeIndex(['2025-01-01 00:00:59.999999999+00:00', '1969-12-31 23:59:59.9995+00:00'])
+        data_frame = pd.DataFrame([1, 2], index=index, columns=['level'])
+        for precision, expected in ((WritePrecision.MS, ["1735689659999", "0"]),
+                                    (WritePrecision.S, ["1735689659", "0"])):
+            points = data_frame_to_list_of_points(data_frame=data_frame,
+                                                  data_frame_measurement_name='h2o',
+                                                  point_settings=PointSettings(),
+                                                  precision=precision)
+            self.assertEqual([f"h2o level=1i {expected[0]}", f"h2o level=2i {expected[1]}"], points)
+
     def test_index_not_periodIndex_respect_write_precision(self):
         precisions = [
             (WritePrecision.NS, 1586044800000000000),
