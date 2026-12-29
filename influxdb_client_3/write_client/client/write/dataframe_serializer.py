@@ -190,8 +190,11 @@ class DataframeSerializer:
                     key_value = f',{key_format}={{str({val_format}).translate(_ESCAPE_KEY)}}'
                 tag_segments[key] = key_value
                 continue
-            elif timestamp_column is not None and key in timestamp_column:
+            elif timestamp_column is not None and data_frame.columns[index] == timestamp_column:
                 timestamp_index = field_index
+                continue
+            elif timestamp_column is not None and key == '':
+                # A field key cannot be empty in line protocol.
                 continue
 
             # This column is a field column.
