@@ -537,3 +537,66 @@ Date;Entry Type;Value;Currencs;Category;Person;Account;Counter Account;Group;Not
                                               data_frame_measurement_name='test')
         self.assertEqual(1, len(points))
         self.assertEqual('test avalue=30.0,bvalue=30.0 1590314400000000000', points[0])
+
+    def test_first_field_is_null_and_string_contains_space_and_comma(self):
+        data_frame = pd.DataFrame(data={
+            'a': [np.nan, 1.0],
+            'note': ['red ,green', 'red ,green ,blue'],
+        }, index=pd.to_datetime(['2026-01-01', '2026-01-02']))
+
+        points = data_frame_to_list_of_points(data_frame,
+                                              PointSettings(),
+                                              data_frame_measurement_name='m')
+
+        self.assertEqual(2, len(points))
+        self.assertEqual('m note="red ,green" 1767225600000000000', points[0])
+        self.assertEqual('m a=1.0,note="red ,green ,blue" 1767312000000000000', points[1])
+
+    def test_first_field_is_null_and_next_field_does_not_start_with_letter_or_digit(self):
+        for name in ['_b', 'é', '温度', '~b']:
+            with self.subTest(name=name):
+                data_frame = pd.DataFrame(data=[[np.nan, np.nan, 2.0], [1.0, np.nan, 2.0]],
+                                          columns=['A', 'B', name],
+                                          index=pd.to_datetime(['2026-01-01', '2026-01-02']))
+
+                points = data_frame_to_list_of_points(data_frame,
+                                                      PointSettings(),
+                                                      data_frame_measurement_name='m')
+
+                self.assertEqual(2, len(points))
+                self.assertEqual(f'm {name}=2.0 1767225600000000000', points[0])
+                self.assertEqual(f'm A=1.0,{name}=2.0 1767312000000000000', points[1])
+
+    def test_first_field_is_inf(self):
+        for dtype, value in [(float, '1.0'), (object, '"1.0"')]:
+            with self.subTest(dtype=dtype):
+                data_frame = pd.DataFrame(data={
+                    'a': pd.Series([np.inf, -np.inf, 1.0], dtype=dtype),
+                    'b': [1.0, 2.0, 3.0],
+                })
+                data_frame.index = pd.to_datetime(['2026-01-01', '2026-01-02', '2026-01-03'])
+
+                points = data_frame_to_list_of_points(data_frame,
+                                                      PointSettings(),
+                                                      data_frame_measurement_name='m')
+
+                self.assertEqual(3, len(points))
+                self.assertEqual('m b=1.0 1767225600000000000', points[0])
+                self.assertEqual('m b=2.0 1767312000000000000', points[1])
+                self.assertEqual(f'm a={value},b=3.0 1767398400000000000', points[2])
+
+    def test_first_field_is_null_with_escaped_tags(self):
+        data_frame = pd.DataFrame(data={
+            'my tag': ['x ,y', 'x ,y', 'x ,y'],
+            'a': [np.nan, 1.0, np.nan],
+            'note': ['red ,green', 'red ,green', None],
+        }, index=pd.to_datetime(['2026-01-01', '2026-01-02', '2026-01-03']))
+
+        points = data_frame_to_list_of_points(data_frame,
+                                              PointSettings(),
+                                              data_frame_measurement_name='m',
+                                              data_frame_tag_columns=['my tag'])
+
+        self.assertEqual(2, len(points))
+        self.assertEqual('m,my\\ tag=x\\ \\,y note="red ,green" 1767225600000000000', points[0])
+        self.assertEqual('m,my\\ tag=x\\ \\,y a=1.0,note="red ,green" 1767312000000000000', points[1])

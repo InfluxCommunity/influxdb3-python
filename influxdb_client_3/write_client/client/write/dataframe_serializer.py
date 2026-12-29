@@ -6,7 +6,6 @@ Much of the code here is inspired by that in the aioinflux packet found here: ht
 
 import logging
 import math
-import re
 
 from influxdb_client_3.write_client.domain import WritePrecision
 from influxdb_client_3.write_client.client.write.point import _ESCAPE_KEY, _ESCAPE_STRING, _ESCAPE_MEASUREMENT, \
@@ -83,10 +82,9 @@ class DataframeSerializer:
         #    else f"{keys[0]}={p[1]}"},{keys[1]}={p[2]}i {p[0].value}"""
         #
         # When there's a NaN value in column a, we'll end up with a comma at the start of the
-        # fields, so we run a regexp substitution after generating the line-protocol entries
-        # to remove this.
+        # fields, so the lambda removes it.
         #
-        # We're careful to run these potentially costly extra steps only when NaN values actually
+        # We're careful to add the potentially costly NaN checks only when NaN values actually
         # exist in the data.
 
         from ...extras import pd, np
@@ -196,9 +194,6 @@ class DataframeSerializer:
 
             # This column is a field column.
             # Note: no comma separator is needed for the first field.
-            # It's important to omit it because when the first
-            # field column has no nulls, we don't run the comma-removal
-            # regexp substitution step.
 
             sep = '' if len(field_indexes) == 0 else ','
 
@@ -236,7 +231,11 @@ class DataframeSerializer:
         elif precision == WritePrecision.S:
             timestamp = '{int(p[%s].value / 1e9)}' % timestamp_index
 
-        f = eval(f'lambda p: f"""{{measurement_name}}{tag_string} {fields} {timestamp}"""', {
+        # When the first field is omitted (None/NaN/Inf), the fields start
+        # with a spurious comma which needs to be removed.
+        source = (f'lambda p: f"""{{measurement_name}}{tag_string} """ + '
+                  f'f"""{fields} {timestamp}""".removeprefix(",")')
+        f = eval(source, {
             'measurement_name': measurement_name,
             '_ESCAPE_KEY': _ESCAPE_KEY,
             '_ESCAPE_STRING': _ESCAPE_STRING,
@@ -276,11 +275,8 @@ class DataframeSerializer:
             chunk = self.data_frame[chunk_idx * self.chunk_size:(chunk_idx + 1) * self.chunk_size]
 
         if self.first_field_maybe_null:
-            # When the first field is null (None/NaN), we'll have
-            # a spurious leading comma which needs to be removed.
-            lp = (re.sub('^(( |[^ ])* ),([a-zA-Z0-9])(.*)', '\\1\\3\\4', self.f(p))
-                  for p in filter(lambda x: _any_not_nan(x, self.field_indexes), _itertuples(chunk)))
-            return list(lp)
+            # Skip the rows where all the fields are null (None/NaN).
+            return list(map(self.f, filter(lambda x: _any_not_nan(x, self.field_indexes), _itertuples(chunk))))
         else:
             return list(map(self.f, _itertuples(chunk)))
 
