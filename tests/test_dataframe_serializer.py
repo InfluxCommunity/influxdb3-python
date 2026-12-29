@@ -434,6 +434,45 @@ Date;Entry Type;Value;Currencs;Category;Person;Account;Counter Account;Group;Not
         self.assertEqual('test value1=10i,value2=30i 1586044800000000000', points[0])
         self.assertEqual('test value1=20i,value2=40i 1588636800000000000', points[1])
 
+    def test_column_names_contained_in_timestamp_column_name(self):
+        data_frame = pd.DataFrame(data={
+            'column_time': ['2020-04-05', '2020-05-05'],
+            'column': ['a', 'b'],
+            'time': [pd.Timestamp('2030-01-01'), pd.Timestamp('2030-01-02')],
+            'value1': [10, 20],
+        })
+
+        points = data_frame_to_list_of_points(data_frame=data_frame,
+                                              data_frame_measurement_name="test",
+                                              data_frame_timestamp_column="column_time",
+                                              point_settings=PointSettings())
+
+        self.assertEqual(2, len(points))
+        self.assertEqual('test column="a",time="2030-01-01 00:00:00",value1=10i 1586044800000000000', points[0])
+        self.assertEqual('test column="b",time="2030-01-02 00:00:00",value1=20i 1588636800000000000', points[1])
+
+    def test_timestamp_column_name_is_not_string(self):
+        data_frame = pd.DataFrame(data=[['2020-04-05', 10], ['2020-05-05', 20]], columns=[0, 1])
+
+        points = data_frame_to_list_of_points(data_frame=data_frame,
+                                              data_frame_measurement_name="test",
+                                              data_frame_timestamp_column=0,
+                                              point_settings=PointSettings())
+
+        self.assertEqual(2, len(points))
+        self.assertEqual('test 1=10i 1586044800000000000', points[0])
+        self.assertEqual('test 1=20i 1588636800000000000', points[1])
+
+    def test_empty_column_name_with_timestamp_column(self):
+        data_frame = pd.DataFrame(data={'time': ['2020-04-05'], '': ['a'], 'value1': [10]})
+
+        points = data_frame_to_list_of_points(data_frame=data_frame,
+                                              data_frame_measurement_name="test",
+                                              data_frame_timestamp_column="time",
+                                              point_settings=PointSettings())
+
+        self.assertEqual(['test value1=10i 1586044800000000000'], points)
+
     def test_str_format_for_timestamp(self):
         time_formats = [
             ('2018-10-26', 'test value1=10i,value2=20i 1540512000000000000'),

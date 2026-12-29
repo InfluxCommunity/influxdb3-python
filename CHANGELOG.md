@@ -31,6 +31,7 @@
     - Guarantees queue task completion when worker writes fail.
     - Adds idempotent `close()` with bounded worker shutdown and a configurable `close_timeout`.
     - Ensures `on_shutdown` is invoked at most once.
+1. [#266](https://github.com/InfluxCommunity/influxdb3-python/pull/266): Keep DataFrame columns whose name is part of the timestamp column name when writing with pandas. (Closes #264)
 1. [#243](https://github.com/InfluxCommunity/influxdb3-python/pull/243): Remove stale `influxdb_client` references from v3 docstrings, examples, comments, and logger names. (Closes #242)
 
 ## 0.21.0 [2026-08-27]
