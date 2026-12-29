@@ -233,8 +233,9 @@ class DataframeSerializer:
 
         # When the first field is omitted (None/NaN/Inf), the fields start
         # with a spurious comma which needs to be removed.
-        f = eval(f'lambda p: f"""{{measurement_name}}{tag_string} """ + '
-                 f'f"""{fields} {timestamp}""".removeprefix(",")', {
+        source = (f'lambda p: f"""{{measurement_name}}{tag_string} """ + '
+                  f'f"""{fields} {timestamp}""".removeprefix(",")')
+        f = eval(source, {
             'measurement_name': measurement_name,
             '_ESCAPE_KEY': _ESCAPE_KEY,
             '_ESCAPE_STRING': _ESCAPE_STRING,
