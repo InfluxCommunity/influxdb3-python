@@ -32,6 +32,7 @@
     - Adds idempotent `close()` with bounded worker shutdown and a configurable `close_timeout`.
     - Ensures `on_shutdown` is invoked at most once.
 1. [#243](https://github.com/InfluxCommunity/influxdb3-python/pull/243): Remove stale `influxdb_client` references from v3 docstrings, examples, comments, and logger names. (Closes #242)
+1. [#265](https://github.com/InfluxCommunity/influxdb3-python/pull/265): Fix invalid line protocol and lost commas in string values when the first field of a pandas DataFrame row is null or infinite. (Closes #263)
 
 ## 0.21.0 [2026-08-27]
 
