@@ -10,7 +10,7 @@ import re
 
 from influxdb_client_3.write_client.domain import WritePrecision
 from influxdb_client_3.write_client.client.write.point import _ESCAPE_KEY, _ESCAPE_STRING, _ESCAPE_MEASUREMENT, \
-    DEFAULT_WRITE_PRECISION, ordered_tag_keys
+    DEFAULT_WRITE_PRECISION, ordered_tag_keys, _div_toward_zero
 
 logger = logging.getLogger('influxdb_client_3.write_client.client.write.dataframe_serializer')
 
@@ -230,14 +230,15 @@ class DataframeSerializer:
         fields = ''.join(fields)
         timestamp = '{p[%s].value}' % timestamp_index
         if precision == WritePrecision.US:
-            timestamp = '{int(p[%s].value / 1e3)}' % timestamp_index
+            timestamp = '{_div_toward_zero(p[%s].value, 1_000)}' % timestamp_index
         elif precision == WritePrecision.MS:
-            timestamp = '{int(p[%s].value / 1e6)}' % timestamp_index
+            timestamp = '{_div_toward_zero(p[%s].value, 1_000_000)}' % timestamp_index
         elif precision == WritePrecision.S:
-            timestamp = '{int(p[%s].value / 1e9)}' % timestamp_index
+            timestamp = '{_div_toward_zero(p[%s].value, 1_000_000_000)}' % timestamp_index
 
         f = eval(f'lambda p: f"""{{measurement_name}}{tag_string} {fields} {timestamp}"""', {
             'measurement_name': measurement_name,
+            '_div_toward_zero': _div_toward_zero,
             '_ESCAPE_KEY': _ESCAPE_KEY,
             '_ESCAPE_STRING': _ESCAPE_STRING,
             'keys': keys,

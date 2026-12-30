@@ -385,13 +385,19 @@ def _convert_timestamp(timestamp, precision=DEFAULT_WRITE_PRECISION):
         if precision is None or precision == WritePrecision.NS:
             return ns
         elif precision == WritePrecision.US:
-            return ns / 1e3
+            return _div_toward_zero(ns, 1_000)
         elif precision == WritePrecision.MS:
-            return ns / 1e6
+            return _div_toward_zero(ns, 1_000_000)
         elif precision == WritePrecision.S:
-            return ns / 1e9
+            return _div_toward_zero(ns, 1_000_000_000)
 
     raise ValueError(timestamp)
+
+
+def _div_toward_zero(value, divisor):
+    """Divide and truncate toward zero like int(value / divisor), without float rounding."""
+    quotient = abs(value) // divisor
+    return quotient if value >= 0 else -quotient
 
 
 def _np_is_subtype(value, np_type):

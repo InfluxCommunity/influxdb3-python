@@ -32,6 +32,7 @@
     - Adds idempotent `close()` with bounded worker shutdown and a configurable `close_timeout`.
     - Ensures `on_shutdown` is invoked at most once.
 1. [#243](https://github.com/InfluxCommunity/influxdb3-python/pull/243): Remove stale `influxdb_client` references from v3 docstrings, examples, comments, and logger names. (Closes #242)
+1. [#267](https://github.com/InfluxCommunity/influxdb3-python/pull/267): Convert datetimes to `us`, `ms` and `s` precision with integer division, so close timestamps no longer collapse to the same value. (Closes #262)
 
 ## 0.21.0 [2026-08-27]
 

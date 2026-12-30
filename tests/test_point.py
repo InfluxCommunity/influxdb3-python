@@ -56,6 +56,26 @@ class TestPoint(unittest.TestCase):
         with self.assertRaises(ValueError):
             Point.measurement("m").field("value", 1).time([]).to_line_protocol()
 
+    def test_time_conversion_is_exact(self):
+        # 2025-01-01T00:00:00.000016Z used to come out as ...015 at microsecond precision
+        for us in (15, 16, 17):
+            dt = datetime.datetime(2025, 1, 1, microsecond=us, tzinfo=datetime.timezone.utc)
+            self.assertEqual(f'm value=1i {1735689600000000 + us}',
+                             Point.measurement("m").field("value", 1).time(dt, WritePrecision.US).to_line_protocol())
+
+        dt = datetime.datetime(2025, 1, 1, 0, 0, 59, 999999, tzinfo=datetime.timezone.utc)
+        self.assertEqual('m value=1i 1735689659999',
+                         Point.measurement("m").field("value", 1).time(dt, WritePrecision.MS).to_line_protocol())
+        self.assertEqual('m value=1i 1735689659',
+                         Point.measurement("m").field("value", 1).time(dt, WritePrecision.S).to_line_protocol())
+
+        # values before the epoch are still truncated toward zero
+        dt = datetime.datetime(1969, 12, 31, 23, 59, 59, 999500, tzinfo=datetime.timezone.utc)
+        self.assertEqual('m value=1i -500',
+                         Point.measurement("m").field("value", 1).time(dt, WritePrecision.US).to_line_protocol())
+        self.assertEqual('m value=1i 0',
+                         Point.measurement("m").field("value", 1).time(dt, WritePrecision.MS).to_line_protocol())
+
     def test_np_is_subtype(self):
         try:
             import numpy as np
